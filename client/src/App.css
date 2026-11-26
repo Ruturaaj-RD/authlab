@@ -1,0 +1,51 @@
+#root {
+  min-height: 100vh;
+}
+
+.app-shell {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: #10131c;
+  color: #ffffff;
+  font-family: Arial, sans-serif;
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 480px;
+  padding: 48px;
+  border: 1px solid #303747;
+  border-radius: 20px;
+  background: #191e2b;
+}
+
+.eyebrow {
+  color: #8b9cf5;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 3px;
+}
+
+.auth-card h1 {
+  margin: 24px 0 16px;
+  font-size: 40px;
+  line-height: 1.2;
+}
+
+.description {
+  color: #aab2c3;
+  line-height: 1.7;
+}
+
+.status {
+  display: inline-block;
+  margin-top: 24px;
+  padding: 9px 14px;
+  border-radius: 20px;
+  background: #173b32;
+  color: #72e0ad;
+  font-size: 13px;
+}

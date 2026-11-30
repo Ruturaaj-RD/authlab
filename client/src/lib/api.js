@@ -1,8 +1,10 @@
 import axios from "axios";
 
 // STEP 1: Backend configuration
-const baseURL = import.meta.env.VITE_API_URL;
-const apiOrigin = new URL(baseURL).origin;
+const baseURL = import.meta.env.VITE_API_URL || "";
+const apiOrigin = new URL(
+  baseURL || window.location.origin
+).origin;
 
 // STEP 2: Create Axios instance
 export const api = axios.create({
@@ -12,7 +14,11 @@ export const api = axios.create({
 
 // STEP 3: Shared state
 let csrfToken = null;
+
+// Following variable stores an ongoing access-token refresh operation.
 let refreshPromise = null;
+
+// Same but for CSRF token
 let csrfRecoveryPromise = null;
 
 // STEP 4: CSRF token management
@@ -30,13 +36,14 @@ api.interceptors.request.use((config) => {
 
   const changesState = ["POST", "PUT", "PATCH", "DELETE"].includes(method);
 
+  // new URL(url, base) is the syntax of URL constructor
+  // If config.url is full url - second argument is ignored.
   const requestUrl = new URL(
     config.url ?? "",
-    config.baseURL ?? baseURL
+    config.baseURL || baseURL || window.location.origin
   );
 
-  // Attach CSRF token only to state-changing requests
-  // directed to our own backend.
+  // Attach CSRF token only to state-changing requests directed to our own backend.
   if (changesState && requestUrl.origin === apiOrigin && csrfToken) {
     config.headers = config.headers ?? {};
     config.headers["X-CSRF-Token"] = csrfToken;
@@ -47,6 +54,8 @@ api.interceptors.request.use((config) => {
 
 // STEP 6: Response interceptor
 api.interceptors.response.use(
+
+  // When the backend responds successfully, Axios passes the response through unchanged.
   (response) => response,
 
   async (error) => {
@@ -65,6 +74,7 @@ api.interceptors.response.use(
         if (!csrfRecoveryPromise) {
           csrfRecoveryPromise = api
             .get("/api/auth/me")
+            // if promise becomes successfull, whatever data comes use it
             .then(({ data }) => {
               setCsrfToken(data.csrfToken);
             })
@@ -85,6 +95,7 @@ api.interceptors.response.use(
     // CASE B: Handle expired access token
     const requestUrl = originalRequest?.url ?? "";
 
+    // not all 401 responses should trigger automatic refresh.
     const isAuthEndpoint = [
       "/api/auth/login",
       "/api/auth/register",
@@ -102,6 +113,7 @@ api.interceptors.response.use(
       return Promise.reject(error);
     }
 
+    // Prevent infinite retry
     originalRequest._retry = true;
 
     try {

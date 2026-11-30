@@ -31,8 +31,7 @@ function buildVerificationUrl(rawToken) {
 
   const verificationUrl = new URL(configuredUrl);
 
-  verificationUrl.hash =
-    `verify-email?token=${encodeURIComponent(rawToken)}`;
+  verificationUrl.hash = `token=${encodeURIComponent(rawToken)}`;
 
   return verificationUrl.toString();
 }
@@ -46,7 +45,7 @@ export async function createEmailVerificationForUser(user) {
     .update(rawToken)
     .digest("hex");
 
-  // STEP 3: Calculate expiry.
+  // STEP 3: Calculate expiry. 24 Hours
   const expiresAt = new Date(
     Date.now() + EMAIL_VERIFICATION_TTL_MS
   );
@@ -121,6 +120,7 @@ export async function createEmailVerificationForUser(user) {
 
   // Send the email after the database transaction commits.
   // Delivery errors should not expose the raw token in API responses.
+  // Calls function inside email.service.js
   void sendEmailVerificationEmail({
     to: user.email,
     verificationUrl,

@@ -1,3 +1,6 @@
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
 import "dotenv/config";
 
 import express from "express";
@@ -13,6 +16,21 @@ import adminRoutes from "./routes/admin.routes.js";
 import { validateOrigin } from "./middleware/validateOrigin.js";
 
 const app = express();
+
+// Configure the reverse proxy
+if (process.env.NODE_ENV === "production") {
+  app.set("trust proxy", 1);
+}
+
+// Define the React build directory
+const currentFile = fileURLToPath(import.meta.url);
+
+const currentDirectory = path.dirname(currentFile);
+
+const clientDistPath = path.resolve(
+  currentDirectory,
+  "../../client/dist"
+);
 
 // Disable Express identification header
 app.disable("x-powered-by");
@@ -37,7 +55,13 @@ app.use(express.json({ limit: "10kb" }));
 app.use(cookieParser());
 
 // Log incoming HTTP requests
-app.use(morgan("dev"));
+app.use(
+  morgan(
+    process.env.NODE_ENV === "production"
+      ? "combined"
+      : "dev"
+  )
+);
 
 // Authentication routes
 app.use("/api/auth", authRoutes);
@@ -56,19 +80,11 @@ app.get("/api/health", (req, res) => {
 // Database health check
 app.get("/api/health/db", async (req, res) => {
   try {
-    const result = await pool.query(`
-      SELECT
-        current_database() AS database,
-        NOW() AS server_time
-    `);
+    const result = await pool.query("SELECT 1");
 
     res.status(200).json({
       status: "success",
       message: "Database connection successful!",
-
-      database: result.rows[0].database,
-
-      serverTime: result.rows[0].server_time,
     });
 
   } catch (error) {
@@ -83,5 +99,37 @@ app.get("/api/health/db", async (req, res) => {
     });
   }
 });
+
+// Serve React's built files
+
+if (process.env.NODE_ENV === "production") {
+  // Serve React's generated static assets.
+  app.use(
+    express.static(clientDistPath, {
+      index: false,
+    })
+  );
+
+  // Send React's index.html for frontend routes.
+  app.get("/{*splat}", (req, res, next) => {
+    // Unknown API routes should remain API 404s,
+    // not return the React application HTML.
+    if (
+      req.path === "/api" ||
+      req.path.startsWith("/api/")
+    ) {
+      return next();
+    }
+
+    res.sendFile(
+      path.join(clientDistPath, "index.html"),
+      (error) => {
+        if (error) {
+          next(error);
+        }
+      }
+    );
+  });
+}
 
 export default app;

@@ -7,6 +7,7 @@ function getTransporter() {
     return transporter;
   }
 
+  // Your backend reads the SMTP server address from environment variables.
   const host = process.env.SMTP_HOST;
 
   // Never silently fall back to console logging in production.

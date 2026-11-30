@@ -33,8 +33,7 @@ function buildPasswordResetUrl(rawToken) {
 
   const resetUrl = new URL(configuredUrl);
 
-  resetUrl.hash =
-    `reset-password?token=${encodeURIComponent(rawToken)}`;
+  resetUrl.hash = `token=${encodeURIComponent(rawToken)}`;
 
   return resetUrl.toString();
 }
